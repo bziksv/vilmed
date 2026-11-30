@@ -11,8 +11,9 @@ class Agent
 	/**
 	 * Пока задание стоит в очереди кабинета (status=queued, напр. группа medium) — это не зависание.
 	 * Валим только если с создания задания прошло столько секунд.
+	 * 7 суток: при большой пачке категорий/товаров кабинет может держать queued дольше 48 ч.
 	 */
-	public const WAIT_QUEUED_MAX_SEC = 172800;
+	public const WAIT_QUEUED_MAX_SEC = 604800;
 	/** Статусы кабинета «ещё не начали обрабатывать». */
 	protected const REMOTE_WAITING_STATUSES = ['queued', 'pending', 'waiting', 'new'];
 

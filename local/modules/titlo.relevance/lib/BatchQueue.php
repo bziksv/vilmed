@@ -1267,13 +1267,13 @@ class BatchQueue
 	];
 
 	/**
-	 * Упавшие на ожидании задания, которые кабинет потом всё же доделал, — продолжить с того же шага
-	 * (без нового анализа). Ещё не готовые и упавшие в кабинете не трогаем.
+	 * Упавшие на ожидании задания, которые кабинет потом всё же доделал (или ещё держит в очереди),
+	 * — продолжить с того же шага (без нового анализа).
 	 *
-	 * @param int[] $onlyIds пусто = за последние 3 дня
+	 * @param int[] $onlyIds пусто = за последние 14 дней
 	 * @return int[] продолженные ID
 	 */
-	public static function resumeFinishedInCabinet(ApiClient $client, array $onlyIds = [], int $limit = 30): array
+	public static function resumeFinishedInCabinet(ApiClient $client, array $onlyIds = [], int $limit = 80): array
 	{
 		self::ensureSchema();
 		global $DB;
@@ -1282,7 +1282,7 @@ class BatchQueue
 		$onlyIds = array_values(array_filter(array_map('intval', $onlyIds)));
 		$where .= $onlyIds !== []
 			? ' AND ID IN (' . implode(',', $onlyIds) . ')'
-			: ' AND UPDATED_AT > NOW() - INTERVAL 3 DAY';
+			: ' AND UPDATED_AT > NOW() - INTERVAL 14 DAY';
 		$res = $DB->Query('SELECT * FROM titlo_relevance_queue WHERE ' . $where . ' ORDER BY UPDATED_AT DESC LIMIT ' . max(1, $limit));
 		$resumed = [];
 		while ($row = $res->Fetch()) {
@@ -1300,27 +1300,45 @@ class BatchQueue
 				continue;
 			}
 			$finished = $st === 'done' || $st === 'completed';
-			// Упали по нашему таймауту, а кабинет ещё держит задание (очередь medium и т.п.) — ждать дальше
+			// Упали по нашему таймауту очереди/часа, а кабинет ещё держит задание — ждать дальше
 			$stillInCabinet = (Agent::isRemoteWaitingStatus($st) || $st === 'running' || $st === 'processing')
-				&& self::isLocalWaitTimeout((string) ($row['ERROR'] ?? ''))
-				&& self::ageSeconds($row['CREATED_AT'] ?? null) < Agent::WAIT_QUEUED_MAX_SEC;
+				&& self::isLocalWaitTimeout((string) ($row['ERROR'] ?? ''));
 			if (!$finished && !$stillInCabinet) {
 				continue;
 			}
-			if (self::mark((int) $row['ID'], self::STATUS_RUNNING, [
+			$qid = (int) $row['ID'];
+			if (!self::mark($qid, self::STATUS_RUNNING, [
 				'STEP' => $step,
 				'ERROR' => null,
 				'expect_status' => self::STATUS_FAILED,
 			])) {
-				$resumed[] = (int) $row['ID'];
+				continue;
 			}
+			// Свежий CREATED_AT: иначе waitInCabinetQueue сразу снова упрётся в старый потолок 48ч/7д
+			if ($stillInCabinet) {
+				$DB->Query("UPDATE titlo_relevance_queue SET CREATED_AT = '" . $DB->ForSql(self::now()) . "' WHERE ID = " . $qid);
+			}
+			$resumed[] = $qid;
 		}
 		return $resumed;
 	}
 
 	protected static function isLocalWaitTimeout(string $err): bool
 	{
-		return mb_strpos($err, 'завис') !== false || mb_strpos($err, 'Генерация зависла') !== false;
+		$needles = [
+			'завис',
+			'Генерация зависла',
+			'не взял задание',
+			'очереди кабинета',
+			'ждёт в очереди кабинета',
+		];
+		foreach ($needles as $needle) {
+			if (mb_strpos($err, $needle) !== false) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**
