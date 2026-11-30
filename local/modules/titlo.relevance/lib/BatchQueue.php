@@ -1299,10 +1299,13 @@ class BatchQueue
 			} catch (\Throwable $e) {
 				continue;
 			}
+			// Только ошибки ожидания/таймаута — не трогаем фейлы валидации ответа, API и т.п.
+			if (!self::isLocalWaitTimeout((string) ($row['ERROR'] ?? ''))) {
+				continue;
+			}
 			$finished = $st === 'done' || $st === 'completed';
-			// Упали по нашему таймауту очереди/часа, а кабинет ещё держит задание — ждать дальше
-			$stillInCabinet = (Agent::isRemoteWaitingStatus($st) || $st === 'running' || $st === 'processing')
-				&& self::isLocalWaitTimeout((string) ($row['ERROR'] ?? ''));
+			// Кабинет ещё держит задание (очередь medium и т.п.) — снова ждать
+			$stillInCabinet = Agent::isRemoteWaitingStatus($st) || $st === 'running' || $st === 'processing';
 			if (!$finished && !$stillInCabinet) {
 				continue;
 			}
