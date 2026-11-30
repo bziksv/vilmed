@@ -428,9 +428,13 @@ ID инфоблоков зашиты в коде компонентов и inclu
 
 ### Внешняя аналитика
 
-- **Roistat** — передача visit ID в письма о заказах
-- **Botfaqtor** — `_ab_id_=163177`, скрипт `cdn.botfaqtor.ru/one.js`
+- **Roistat** — передача visit ID в письма о заказах (`cloud.roistat.com`, коллектор `clctr.roistat.com`)
+- **Botfaqtor** — `_ab_id_=163177`, скрипт `cdn.botfaqtor.ru/one.js` (шлюз `gw2.botfaqtor.ru`)
+- **Яндекс.Метрика** — `include/counter_2.php` (ID `55225453`), информер `informer.yandex.ru`
+- **Яндекс.Карты / yastatic.net** — API Карт на выборе города и оформлении заказа; CDN статики `yastatic.net` (также виджет «Поделиться» `share2/share.js` в шапке)
 - **Яндекс.Маркет** — модуль `yandex.market`, экспорт `/bitrix/services/ymarket/`
+
+Список доменов третьих лиц для юр. документов (`/legal/…`): `local/php_interface/include/legal/third_parties_data.php` (рендер в правилах рекомендательных технологий и связанных политиках).
 
 ---
 
