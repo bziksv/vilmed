@@ -525,6 +525,18 @@ try {
 			}
 			titlo_json(['ok' => true, 'count' => max($n, $noindexN), 'noindex_count' => $noindexN, 'cancelled_jobs' => $cancelledN]);
 
+		case 'auto_element_skip':
+			$rawIds = $_POST['ids'] ?? '';
+			$ids = is_array($rawIds) ? $rawIds : (preg_split('/\s*,\s*/', (string) $rawIds) ?: []);
+			$ids = array_values(array_filter(array_map('intval', $ids)));
+			if ($ids === []) {
+				titlo_json(['ok' => false, 'error' => 'Не выбраны товары']);
+			}
+			$skip = (string) ($_POST['skip'] ?? '1') === '1';
+			$n = UserFields::setElementAutoSkip($ids, $skip);
+			$cancelledN = $skip ? BatchQueue::cancelForExcludedElements($ids) : 0;
+			titlo_json(['ok' => true, 'count' => $n, 'cancelled_jobs' => $cancelledN]);
+
 		case 'auto_list_ids':
 			BatchQueue::ensureSchema();
 			UserFields::ensurePhraseField();

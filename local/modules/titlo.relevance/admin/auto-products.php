@@ -222,6 +222,7 @@ if (!in_array($analysisTop, Config::analysisTopOptions(), true)) {
 								<option value="todo" <?= $filter === 'todo' ? 'selected' : '' ?>>Без описания (ещё без авто)</option>
 								<option value="todo_ready" <?= $filter === 'todo_ready' ? 'selected' : '' ?>>Есть описание (без отметки авто)</option>
 								<option value="todo_all" <?= $filter === 'todo_all' ? 'selected' : '' ?>>Все без отметки авто</option>
+								<option value="skipped" <?= $filter === 'skipped' ? 'selected' : '' ?>>Исключённые из автопроработки</option>
 								<option value="scored" <?= $filter === 'scored' ? 'selected' : '' ?>>Уже есть балл анализа</option>
 								<option value="done" <?= $filter === 'done' ? 'selected' : '' ?>>Прошли автопроработку</option>
 								<option value="all" <?= $filter === 'all' ? 'selected' : '' ?>>Все с короткой фразой</option>

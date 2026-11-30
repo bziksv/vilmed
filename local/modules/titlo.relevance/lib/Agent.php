@@ -107,8 +107,12 @@ class Agent
 			}
 
 			if ($status === BatchQueue::STATUS_QUEUED) {
-				if (strtoupper((string) ($row['ENTITY_TYPE'] ?? 'E')) === 'S'
-					&& BatchQueue::cancelForExcludedSections([(int) ($row['ENTITY_ID'] ?? 0)]) > 0) {
+				$etype = strtoupper((string) ($row['ENTITY_TYPE'] ?? 'E')) === 'S' ? 'S' : 'E';
+				$eid = (int) ($row['ENTITY_ID'] ?? 0);
+				if ($etype === 'S' && BatchQueue::cancelForExcludedSections([$eid]) > 0) {
+					return;
+				}
+				if ($etype === 'E' && BatchQueue::cancelForExcludedElements([$eid]) > 0) {
 					return;
 				}
 				if (!BatchQueue::claim($id)) {

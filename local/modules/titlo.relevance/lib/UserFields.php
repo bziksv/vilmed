@@ -36,9 +36,10 @@ class UserFields
 		$okSection = self::ensurePhraseFieldsForEntity('IBLOCK_' . $iblockId . '_SECTION');
 		$okAutoEl = self::ensureAutoAtField('IBLOCK_' . $iblockId . '_ELEMENT');
 		$okAutoSec = self::ensureAutoAtField('IBLOCK_' . $iblockId . '_SECTION');
+		$okSkipEl = self::ensureAutoSkipField('IBLOCK_' . $iblockId . '_ELEMENT');
 		$okSkipSec = self::ensureAutoSkipField('IBLOCK_' . $iblockId . '_SECTION');
 
-		return $okElement && $okSection && $okAutoEl && $okAutoSec && $okSkipSec;
+		return $okElement && $okSection && $okAutoEl && $okAutoSec && $okSkipEl && $okSkipSec;
 	}
 
 	protected static function ensureAutoSkipField(string $entityId): bool
@@ -79,7 +80,9 @@ class UserFields
 			'LIST_FILTER_LABEL' => ['ru' => 'Без автопроработки', 'en' => 'Skip auto'],
 			'ERROR_MESSAGE' => ['ru' => '', 'en' => ''],
 			'HELP_MESSAGE' => [
-				'ru' => 'Категория не попадает в списки автопроработки (обычно — дочерние «…, Китай» с той же фразой, что у родителя)',
+				'ru' => strpos($entityId, '_ELEMENT') !== false
+					? 'Товар не попадает в списки автопроработки описаний'
+					: 'Категория не попадает в списки автопроработки (обычно — дочерние «…, Китай» с той же фразой, что у родителя)',
 				'en' => 'Hidden from auto processing lists',
 			],
 		]);
@@ -108,6 +111,40 @@ class UserFields
 			$n++;
 		}
 		return $n;
+	}
+
+	/**
+	 * @param int[] $elementIds
+	 */
+	public static function setElementAutoSkip(array $elementIds, bool $skip): int
+	{
+		if (!Loader::includeModule('iblock')) {
+			return 0;
+		}
+		self::ensurePhraseField();
+		$iblockId = Config::iblockId();
+		$n = 0;
+		foreach (array_unique(array_map('intval', $elementIds)) as $id) {
+			if ($id <= 0) {
+				continue;
+			}
+			$GLOBALS['USER_FIELD_MANAGER']->Update('IBLOCK_' . $iblockId . '_ELEMENT', $id, [
+				self::AUTO_SKIP_FIELD => $skip ? 1 : 0,
+			]);
+			$n++;
+		}
+		return $n;
+	}
+
+	public static function isElementAutoSkipped(int $elementId): bool
+	{
+		if ($elementId <= 0 || !Loader::includeModule('iblock')) {
+			return false;
+		}
+		self::ensurePhraseField();
+		$iblockId = Config::iblockId();
+		$vals = $GLOBALS['USER_FIELD_MANAGER']->GetUserFields('IBLOCK_' . $iblockId . '_ELEMENT', $elementId);
+		return (int) ($vals[self::AUTO_SKIP_FIELD]['VALUE'] ?? 0) === 1;
 	}
 
 	/**

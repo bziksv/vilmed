@@ -330,6 +330,9 @@ class BatchQueue
 		if ($entityType === 'S' && self::excludedSectionIds([$entityId]) !== []) {
 			throw new \InvalidArgumentException(self::ERROR_SECTION_EXCLUDED);
 		}
+		if ($entityType === 'E' && UserFields::isElementAutoSkipped($entityId)) {
+			throw new \InvalidArgumentException(self::ERROR_ELEMENT_EXCLUDED);
+		}
 
 		$active = self::activeByEntityIds([$entityId], $entityType);
 		if (isset($active[$entityId])) {
@@ -921,6 +924,7 @@ class BatchQueue
 	}
 
 	public const ERROR_SECTION_EXCLUDED = 'категория исключена из автопроработки';
+	public const ERROR_ELEMENT_EXCLUDED = 'товар исключён из автопроработки';
 
 	/**
 	 * Старые «ошибки» по сущности, у которой есть более новое задание, — снять (не висят в журнале
@@ -1002,6 +1006,42 @@ class BatchQueue
 				LEASE_UNTIL = NULL,
 				UPDATED_AT = '" . $DB->ForSql(self::now()) . "'
 			WHERE ENTITY_TYPE = 'S' AND ENTITY_ID IN (" . implode(',', $ids) . ")
+			  AND STATUS IN ('" . self::STATUS_QUEUED . "','" . self::STATUS_FAILED . "')
+		");
+
+		return self::affectedRows();
+	}
+
+	/**
+	 * Снять с очереди задания исключённых товаров.
+	 *
+	 * @param int[] $elementIds
+	 */
+	public static function cancelForExcludedElements(array $elementIds): int
+	{
+		self::ensureSchema();
+		$ids = array_values(array_unique(array_filter(array_map('intval', $elementIds))));
+		if ($ids === []) {
+			return 0;
+		}
+		$skip = [];
+		foreach ($ids as $id) {
+			if (UserFields::isElementAutoSkipped($id)) {
+				$skip[] = $id;
+			}
+		}
+		if ($skip === []) {
+			return 0;
+		}
+		global $DB;
+		$DB->Query("
+			UPDATE titlo_relevance_queue SET
+				STATUS = '" . self::STATUS_CANCELLED . "',
+				ERROR = '" . $DB->ForSql(self::ERROR_ELEMENT_EXCLUDED) . "',
+				WORKER_TOKEN = '',
+				LEASE_UNTIL = NULL,
+				UPDATED_AT = '" . $DB->ForSql(self::now()) . "'
+			WHERE ENTITY_TYPE = 'E' AND ENTITY_ID IN (" . implode(',', $skip) . ")
 			  AND STATUS IN ('" . self::STATUS_QUEUED . "','" . self::STATUS_FAILED . "')
 		");
 

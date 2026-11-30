@@ -2174,10 +2174,11 @@ class CatalogRepository
 	 * Товары с короткой фразой — кандидаты на автопроработку.
 	 *
 	 * @param array{page?:int,page_size?:int,q?:string,filter?:string,sort?:string,section_id?:int,section_ids?:int[]|string} $params
-	 *        filter: all|todo|todo_ready|todo_all|done|scored
+	 *        filter: all|todo|todo_ready|todo_all|done|scored|skipped
 	 *          todo = без AUTO_AT и без описания (нужна генерация)
 	 *          todo_ready = без AUTO_AT, описание уже есть (ручная проработка / можно только отметить)
 	 *          todo_all = без AUTO_AT (старое поведение «Ещё без автопроработки»)
+	 *          skipped = UF_TITLO_AUTO_SKIP = 1 (исключены из автопроработки)
 	 *        sort: id_desc|score_asc
 	 *        section_ids: ветки каталога (раздел + подразделы); пусто = все
 	 * @return array{items:array,total:int,page:int,page_size:int,pages:int,sort:string,section_id:int,section_ids:int[]}
@@ -2187,12 +2188,13 @@ class CatalogRepository
 		global $DB;
 
 		WorkHistory::ensureTables();
+		UserFields::ensurePhraseField();
 
 		$iblockId = Config::iblockId();
 		$page = max(1, (int) ($params['page'] ?? 1));
 		$pageSize = max(1, min(100, (int) ($params['page_size'] ?? 25)));
 		$q = trim((string) ($params['q'] ?? ''));
-		$filterMode = (string) ($params['filter'] ?? 'todo'); // all|todo|todo_ready|todo_all|done|scored
+		$filterMode = (string) ($params['filter'] ?? 'todo'); // all|todo|todo_ready|todo_all|done|scored|skipped
 		$sort = (string) ($params['sort'] ?? 'id_desc');
 		if ($sort !== 'score_asc') {
 			$sort = 'id_desc';
@@ -2203,6 +2205,7 @@ class CatalogRepository
 		$uts = 'b_uts_iblock_' . (int) $iblockId . '_element';
 		$phraseCol = UserFields::PHRASE_FIELD;
 		$autoAtCol = UserFields::AUTO_AT_FIELD;
+		$autoSkipCol = UserFields::AUTO_SKIP_FIELD;
 		$autoEmpty = self::sqlAutoAtEmpty('UTS', $autoAtCol);
 		$detailExpr = self::sqlCatalogTextExpr(Config::detailTextField(), 'BE');
 		$detailEmpty = self::sqlHtmlFieldEmpty($detailExpr);
@@ -2215,6 +2218,11 @@ class CatalogRepository
 			'(BE.WF_PARENT_ELEMENT_ID IS NULL OR BE.WF_PARENT_ELEMENT_ID = 0)',
 			'(UTS.' . $phraseCol . ' IS NOT NULL AND UTS.' . $phraseCol . ' <> "")',
 		];
+
+		$skipCond = self::sqlElementAutoSkipCondition($filterMode);
+		if ($skipCond !== null) {
+			$where[] = $skipCond;
+		}
 
 		if ($filterMode === 'todo') {
 			$where[] = $autoEmpty;
@@ -2232,6 +2240,8 @@ class CatalogRepository
 				WHERE whx.ENTITY_TYPE = \'E\' AND whx.ENTITY_ID = BE.ID
 				  AND (whx.BEFORE_POINTS IS NOT NULL OR whx.AFTER_POINTS IS NOT NULL)
 			)';
+		} elseif ($filterMode === 'skipped') {
+			// только флаг auto_skip — других условий нет
 		}
 
 		$branchSql = self::sqlElementInAnySectionSubtree('BE', $sectionIds, $iblockId);
@@ -2296,6 +2306,7 @@ class CatalogRepository
 				CHAR_LENGTH(COALESCE({$detailExpr}, '')) AS DETAIL_LEN,
 				UTS.{$phraseCol} AS TITLO_PHRASE,
 				UTS.{$autoAtCol} AS TITLO_AUTO_AT,
+				UTS.{$autoSkipCol} AS TITLO_AUTO_SKIP,
 				WH.WH_ID,
 				WH.BEFORE_POINTS, WH.AFTER_POINTS,
 				WH.BEFORE_POINTS_IDEAL, WH.AFTER_POINTS_IDEAL,
@@ -2355,6 +2366,7 @@ class CatalogRepository
 				'has_detail' => $detailPlain !== '',
 				'auto_at' => $autoAt,
 				'auto_done' => $autoAt !== '',
+				'auto_skip' => (int) ($row['TITLO_AUTO_SKIP'] ?? 0) === 1,
 				'score' => $score,
 				'url' => '',
 			];
@@ -2397,6 +2409,7 @@ class CatalogRepository
 	{
 		global $DB;
 
+		UserFields::ensurePhraseField();
 		$iblockId = Config::iblockId();
 		$limit = max(1, min(2000, (int) ($params['limit'] ?? 2000)));
 		$q = trim((string) ($params['q'] ?? ''));
@@ -2419,6 +2432,11 @@ class CatalogRepository
 			'(UTS.' . $phraseCol . ' IS NOT NULL AND UTS.' . $phraseCol . ' <> "")',
 		];
 
+		$skipCond = self::sqlElementAutoSkipCondition($filterMode);
+		if ($skipCond !== null) {
+			$where[] = $skipCond;
+		}
+
 		if ($filterMode === 'todo') {
 			$where[] = $autoEmpty;
 			$where[] = $detailEmpty;
@@ -2435,6 +2453,8 @@ class CatalogRepository
 				WHERE whx.ENTITY_TYPE = \'E\' AND whx.ENTITY_ID = BE.ID
 				  AND (whx.BEFORE_POINTS IS NOT NULL OR whx.AFTER_POINTS IS NOT NULL)
 			)';
+		} elseif ($filterMode === 'skipped') {
+			// только auto_skip
 		}
 
 		$branchSql = self::sqlElementInAnySectionSubtree('BE', $sectionIds, $iblockId);
@@ -2773,6 +2793,21 @@ class CatalogRepository
 			return $col . ' = 1';
 		}
 		if ($filterMode === 'done' || $filterMode === 'scored' || $filterMode === 'noindex') {
+			return null;
+		}
+		return '(' . $col . ' IS NULL OR ' . $col . ' = 0)';
+	}
+
+	/**
+	 * Товары с UF_TITLO_AUTO_SKIP: скрыты из рабочих фильтров автопроработки, отдельный фильтр «skipped».
+	 */
+	protected static function sqlElementAutoSkipCondition(string $filterMode): ?string
+	{
+		$col = 'UTS.' . UserFields::AUTO_SKIP_FIELD;
+		if ($filterMode === 'skipped') {
+			return $col . ' = 1';
+		}
+		if ($filterMode === 'done' || $filterMode === 'scored') {
 			return null;
 		}
 		return '(' . $col . ' IS NULL OR ' . $col . ' = 0)';
