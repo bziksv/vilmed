@@ -2480,7 +2480,11 @@ html.vilmed-drawer-lock {
 		line-height: 1.4;
 		padding-top: 6px;
 		padding-bottom: 6px;
-		overflow-wrap: anywhere;
+		overflow-wrap: normal;
+		word-break: normal;
+		hyphens: none;
+		padding-left: 4px;
+		padding-right: 4px;
 		box-sizing: border-box;
 	}
 	.catalog-detail-element .offer_block ul li {
