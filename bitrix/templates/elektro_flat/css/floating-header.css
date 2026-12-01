@@ -2465,7 +2465,18 @@ html.vilmed-drawer-lock {
 		justify-content: flex-end;
 	}
 	.catalog-detail-element .offer_block ul li span {
-		white-space: nowrap;
+		white-space: normal;
+		height: auto;
+		min-height: 30px;
+		line-height: 1.4;
+		padding-top: 6px;
+		padding-bottom: 6px;
+		overflow-wrap: anywhere;
+		box-sizing: border-box;
+	}
+	.catalog-detail-element .offer_block ul li {
+		max-width: 100%;
+		box-sizing: border-box;
 	}
 
 	.catalog-detail .column.first:not(.colletion) .catalog-detail-pictures {
