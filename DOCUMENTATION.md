@@ -957,3 +957,6 @@ flowchart LR
 - Интеграция: `/usr/local/fastpanel2-nginx/apps/pf-adminer.conf`, штатный PHP-пул `/var/run/fastpanel2-apps.sock`, `pdo_pgsql` уже установлен. Генерируемые файлы FastPanel не менялись.
 - Применение: `/usr/local/sbin/fastpanel2-nginx -t && systemctl reload fastpanel2-nginx`; смена listen_addresses требует `pg_ctlcluster 17 main restart`.
 - Проверено извне: порт 5432 отвечает на SSLRequest, TLS 1.3; Adminer показывает форму с PostgreSQL, пользователем pf_usr и базой pf. Вход с настоящим паролем пользователя не проверялся, пароль не запрашивался и не менялся.
+
+### Компактная колонка SKU (2026-12-01)
+На десктопе карточки с SKU правая колонка занимает 516px (200px тип + 280px цена + 16px зазор + 20px отступ). Остаток ширины получает галерея; правила синхронизированы в floating-header.css и inline #vilmed-product-cols.

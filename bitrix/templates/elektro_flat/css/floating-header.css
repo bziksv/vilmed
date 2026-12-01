@@ -2425,6 +2425,15 @@ html.vilmed-drawer-lock {
 		width: 100%;
 		gap: 16px;
 	}
+	/* SKU: compact options column; release remaining width to the gallery. */
+	.catalog-detail-element > .catalog-detail:has(.catalog-detail-offers-cont) > .column.first:not(.colletion) {
+		flex: 1 1 0;
+		min-width: 0;
+	}
+	.catalog-detail-element > .catalog-detail:has(.catalog-detail-offers-cont) > .column.second {
+		flex: 0 0 516px;
+		box-sizing: border-box;
+	}
 	.catalog-detail-element .catalog-detail-offers-cont {
 		float: none !important;
 		width: auto !important;
@@ -2464,8 +2473,8 @@ html.vilmed-drawer-lock {
 	.catalog-detail-element > .catalog-detail > .column.second > .catalog-detail:not(:has(.catalog-detail-offers-cont)) {
 		justify-content: flex-end;
 	}
-	.catalog-detail-element .offer_block ul li span {
-		white-space: normal;
+	.catalog-detail-element .catalog-detail-offers .offer_block ul li span {
+		white-space: normal !important;
 		height: auto;
 		min-height: 30px;
 		line-height: 1.4;

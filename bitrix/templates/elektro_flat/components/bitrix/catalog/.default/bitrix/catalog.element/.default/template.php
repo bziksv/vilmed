@@ -260,6 +260,8 @@ $APPLICATION->AddHeadString(
 	.'.catalog-detail-element>.catalog-detail>.column.first:not(.colletion){display:block;flex:0 0 auto;width:auto;max-width:440px;}'
 	.'.catalog-detail-element>.catalog-detail>.column.second{display:block;flex:1 1 0;min-width:0;padding-left:20px;}'
 	.'.catalog-detail-element>.catalog-detail>.column.second>.catalog-detail{display:flex!important;align-items:flex-start;width:100%;gap:16px;}'
+	.'.catalog-detail-element>.catalog-detail:has(.catalog-detail-offers-cont)>.column.first:not(.colletion){flex:1 1 0;min-width:0;}'
+	.'.catalog-detail-element>.catalog-detail:has(.catalog-detail-offers-cont)>.column.second{flex:0 0 516px;box-sizing:border-box;}'
 	.'.catalog-detail-element .catalog-detail-offers-cont{float:none!important;width:auto!important;flex:1 1 0;min-width:200px;align-self:stretch;display:flex;flex-direction:column;}'
 	.'.catalog-detail-element .catalog-detail-offers{float:none!important;width:100%;flex:1 1 auto;margin-top:0!important;padding:14px 16px 16px;box-sizing:border-box;border:1px solid #dee0ee;border-radius:4px;background:#fff;}'
 	.'.catalog-detail-element .offer_block .h3{padding-top:0;}'
