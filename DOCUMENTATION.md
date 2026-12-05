@@ -960,3 +960,6 @@ flowchart LR
 
 ### Компактная колонка SKU (2026-12-01)
 На десктопе карточки с SKU правая колонка занимает 516px (200px тип + 280px цена + 16px зазор + 20px отступ). Остаток ширины получает галерея; правила синхронизированы в floating-header.css и inline #vilmed-product-cols.
+
+### Восстановление Redis-кеша PHP 8.2 (2026-12-05)
+На prod redis.so был установлен, но не подключён: Bitrix с cache.type=redis выбирал CacheEngineNone. Добавлен /opt/php82/conf.d/redis.ini (образец tools/server/php82-redis.ini), общий для CLI и CGI PHP 8.2; Apache configtest + graceful reload. Проверено CacheEngineRedis и запись/чтение Unicode через Bitrix Cache API. SERIALIZER_PHP сохранён. FLUSHDB и полный прогрев не требуются. Откат: убрать этот ini и reload Apache; сайт снова останется без компонентного кеша. После обновления пакетов PHP проверять наличие ini и extension_loaded('redis'). Очередь Titlo и cron не изменялись.
