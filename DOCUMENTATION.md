@@ -963,3 +963,6 @@ flowchart LR
 
 ### Восстановление Redis-кеша PHP 8.2 (2026-12-05)
 На prod redis.so был установлен, но не подключён: Bitrix с cache.type=redis выбирал CacheEngineNone. Добавлен /opt/php82/conf.d/redis.ini (образец tools/server/php82-redis.ini), общий для CLI и CGI PHP 8.2; Apache configtest + graceful reload. Проверено CacheEngineRedis и запись/чтение Unicode через Bitrix Cache API. SERIALIZER_PHP сохранён. FLUSHDB и полный прогрев не требуются. Откат: убрать этот ini и reload Apache; сайт снова останется без компонентного кеша. После обновления пакетов PHP проверять наличие ini и extension_loaded('redis'). Очередь Titlo и cron не изменялись.
+
+### Hermes — исключение fail2ban (2026-12-08)
+IP 84.21.167.18 разблокирован после nginx-exploit-scan (перебор CMS admin URL). Постоянное исключение всех четырёх jail на s2: /etc/fail2ban/jail.d/zzzz-hermes-whitelist.local, образец tools/server/fail2ban/zzzz-hermes-whitelist.local. Существующие доверенные IP сохранены; отдельный ignoreip nginx-limit-req также дополнен. Проверены fail2ban-client -t, reload, ignoreip и отсутствие блокирующего правила iptables. HTTP rate limits nginx не отключались.
