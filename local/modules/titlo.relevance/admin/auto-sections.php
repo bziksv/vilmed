@@ -221,7 +221,7 @@ if (!in_array($analysisTop, Config::analysisTopOptions(), true)) {
 								<option value="id_desc" <?= $sort === 'id_desc' ? 'selected' : '' ?>>ID ↓</option>
 							</select>
 						</label>
-						<label class="titlo-auto-active-only" title="Снять — показывать и неактивные категории">
+						<label class="titlo-inline-check titlo-auto-active-only" title="Снять — показывать и неактивные категории">
 							<input type="checkbox" id="titlo-auto-active-only" value="1" <?= $activeOnly ? 'checked' : '' ?>>
 							Искать только активные
 						</label>

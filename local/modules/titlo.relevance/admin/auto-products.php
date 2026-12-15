@@ -238,7 +238,7 @@ if (!in_array($analysisTop, Config::analysisTopOptions(), true)) {
 								<option value="id_desc" <?= $sort === 'id_desc' ? 'selected' : '' ?>>ID ↓</option>
 							</select>
 						</label>
-						<label class="titlo-auto-active-only" title="Снять — показывать и неактивные товары">
+						<label class="titlo-inline-check titlo-auto-active-only" title="Снять — показывать и неактивные товары">
 							<input type="checkbox" id="titlo-auto-active-only" value="1" <?= $activeOnly ? 'checked' : '' ?>>
 							Искать только активные
 						</label>
@@ -311,7 +311,7 @@ if (!in_array($analysisTop, Config::analysisTopOptions(), true)) {
 			</span>:
 			<select id="titlo-auto-prompt-detail" class="adm-input titlo-prompt-select" data-type="detail" style="min-width:320px"></select>
 		</label>
-		<label style="white-space:nowrap">
+		<label class="titlo-inline-check" title="Короткий PREVIEW_TEXT под карточкой/в списках">
 			<input type="checkbox" id="titlo-auto-gen-preview" value="1" <?= $genPreview ? 'checked' : '' ?>>
 			ещё анонс
 			<span class="titlo-help" tabindex="0" aria-label="Анонс">?

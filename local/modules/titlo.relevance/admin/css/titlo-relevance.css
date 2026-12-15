@@ -1874,8 +1874,36 @@ tr.titlo-auto-dup--child .titlo-auto-name__text { color: #4b5563; }
 .titlo-tag--parent { background: #ffedd5; color: #c2410c; }
 .titlo-tag--inactive { background: #e2e8f0; color: #64748b; }
 .titlo-tag--noindex { background: #fee2e2; color: #b91c1c; }
-.titlo-auto-active-only { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 12px; color: #334155; cursor: pointer; user-select: none; white-space: nowrap; }
-.titlo-auto-active-only input { margin: 0; }
+/* Inline-галочки в фильтрах/параметрах — одна линия с select (30px), не «уезжают» вверх */
+.titlo-inline-check,
+.titlo-auto-active-only {
+	display: inline-flex;
+	align-items: center;
+	align-self: center;
+	gap: 6px;
+	margin: 0;
+	min-height: 30px;
+	box-sizing: border-box;
+	font-size: 13px;
+	line-height: 1.2;
+	color: #334155;
+	cursor: pointer;
+	user-select: none;
+	white-space: nowrap;
+	vertical-align: middle;
+}
+.titlo-inline-check input[type="checkbox"],
+.titlo-auto-active-only input[type="checkbox"] {
+	margin: 0;
+	flex: 0 0 auto;
+	position: relative;
+	top: 0;
+}
+.titlo-names .bulk-bar .titlo-inline-check,
+.titlo-names .bulk-bar .titlo-auto-active-only,
+.titlo-dups .filters .titlo-inline-check {
+	font-size: 13px;
+}
 tr.titlo-auto-skipped > td { color: #9ca3af; }
 .titlo-row-actions { white-space: nowrap; }
 .titlo-row-actions__links { font-size: 12px; }
