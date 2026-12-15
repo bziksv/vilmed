@@ -2171,9 +2171,43 @@ class CatalogRepository
 	}
 
 	/**
+	 * Фильтр ACTIVE для автопроработки.
+	 * active_only=1 → только активные; active_only=0 → без фильтра.
+	 * Иначе active=Y|N|'' (пусто = без фильтра). По умолчанию Y.
+	 *
+	 * @return 'Y'|'N'|''
+	 */
+	public static function activeParamFromRequest(array $params): string
+	{
+		if (array_key_exists('active_only', $params)) {
+			$v = $params['active_only'];
+			if ($v === true || $v === 1 || $v === '1' || $v === 'Y' || $v === 'y' || $v === 'true') {
+				return 'Y';
+			}
+			return '';
+		}
+		$active = (string) ($params['active'] ?? 'Y');
+		if ($active === 'Y' || $active === 'N') {
+			return $active;
+		}
+
+		return '';
+	}
+
+	/** @param list<string> $where */
+	private static function appendActiveWhere(array &$where, string $tableAlias, array $params): void
+	{
+		global $DB;
+		$active = self::activeParamFromRequest($params);
+		if ($active === 'Y' || $active === 'N') {
+			$where[] = $tableAlias . ".ACTIVE = '" . $DB->ForSql($active) . "'";
+		}
+	}
+
+	/**
 	 * Товары с короткой фразой — кандидаты на автопроработку.
 	 *
-	 * @param array{page?:int,page_size?:int,q?:string,filter?:string,sort?:string,section_id?:int,section_ids?:int[]|string} $params
+	 * @param array{page?:int,page_size?:int,q?:string,filter?:string,sort?:string,section_id?:int,section_ids?:int[]|string,active_only?:bool|int|string,active?:string} $params
 	 *        filter: all|todo|todo_ready|todo_all|done|scored|skipped
 	 *          todo = без AUTO_AT и без описания (нужна генерация)
 	 *          todo_ready = без AUTO_AT, описание уже есть (ручная проработка / можно только отметить)
@@ -2181,7 +2215,8 @@ class CatalogRepository
 	 *          skipped = UF_TITLO_AUTO_SKIP = 1 (исключены из автопроработки)
 	 *        sort: id_desc|score_asc
 	 *        section_ids: ветки каталога (раздел + подразделы); пусто = все
-	 * @return array{items:array,total:int,page:int,page_size:int,pages:int,sort:string,section_id:int,section_ids:int[]}
+	 *        active_only: 1 = только ACTIVE=Y (по умолчанию); 0 = активные и неактивные
+	 * @return array{items:array,total:int,page:int,page_size:int,pages:int,sort:string,section_id:int,section_ids:int[],active:string}
 	 */
 	public static function listElementsForAuto(array $params): array
 	{
@@ -2201,6 +2236,7 @@ class CatalogRepository
 		}
 		$sectionIds = self::sectionIdsFromParams($params);
 		$sectionId = $sectionIds[0] ?? 0;
+		$activeParam = self::activeParamFromRequest($params);
 
 		$uts = 'b_uts_iblock_' . (int) $iblockId . '_element';
 		$phraseCol = UserFields::PHRASE_FIELD;
@@ -2213,11 +2249,11 @@ class CatalogRepository
 
 		$where = [
 			'BE.IBLOCK_ID = ' . (int) $iblockId,
-			"BE.ACTIVE = 'Y'",
 			'(BE.WF_STATUS_ID IS NULL OR BE.WF_STATUS_ID = 1)',
 			'(BE.WF_PARENT_ELEMENT_ID IS NULL OR BE.WF_PARENT_ELEMENT_ID = 0)',
 			'(UTS.' . $phraseCol . ' IS NOT NULL AND UTS.' . $phraseCol . ' <> "")',
 		];
+		self::appendActiveWhere($where, 'BE', $params);
 
 		$skipCond = self::sqlElementAutoSkipCondition($filterMode);
 		if ($skipCond !== null) {
@@ -2302,6 +2338,7 @@ class CatalogRepository
 				BE.ID,
 				BE.NAME,
 				BE.CODE,
+				BE.ACTIVE,
 				{$detailExpr} AS DETAIL_TEXT,
 				CHAR_LENGTH(COALESCE({$detailExpr}, '')) AS DETAIL_LEN,
 				UTS.{$phraseCol} AS TITLO_PHRASE,
@@ -2361,6 +2398,7 @@ class CatalogRepository
 				'id' => (int) $row['ID'],
 				'name' => (string) $row['NAME'],
 				'code' => (string) $row['CODE'],
+				'active' => (string) ($row['ACTIVE'] ?? 'Y') === 'Y',
 				'titlo_phrase' => trim((string) ($row['TITLO_PHRASE'] ?? '')),
 				'detail_chars' => mb_strlen($detailPlain),
 				'has_detail' => $detailPlain !== '',
@@ -2396,13 +2434,14 @@ class CatalogRepository
 			'sort' => $sort,
 			'section_id' => $sectionId,
 			'section_ids' => $sectionIds,
+			'active' => $activeParam,
 		];
 	}
 
 	/**
 	 * ID товаров по тем же фильтрам, что listElementsForAuto (для «выбрать все найденные»).
 	 *
-	 * @param array{q?:string,filter?:string,section_id?:int,section_ids?:int[]|string,limit?:int} $params
+	 * @param array{q?:string,filter?:string,section_id?:int,section_ids?:int[]|string,limit?:int,active_only?:bool|int|string,active?:string} $params
 	 * @return array{ids:int[],total:int,truncated:bool,limit:int}
 	 */
 	public static function listElementIdsForAuto(array $params): array
@@ -2426,11 +2465,11 @@ class CatalogRepository
 
 		$where = [
 			'BE.IBLOCK_ID = ' . (int) $iblockId,
-			"BE.ACTIVE = 'Y'",
 			'(BE.WF_STATUS_ID IS NULL OR BE.WF_STATUS_ID = 1)',
 			'(BE.WF_PARENT_ELEMENT_ID IS NULL OR BE.WF_PARENT_ELEMENT_ID = 0)',
 			'(UTS.' . $phraseCol . ' IS NOT NULL AND UTS.' . $phraseCol . ' <> "")',
 		];
+		self::appendActiveWhere($where, 'BE', $params);
 
 		$skipCond = self::sqlElementAutoSkipCondition($filterMode);
 		if ($skipCond !== null) {
@@ -2506,9 +2545,10 @@ class CatalogRepository
 	/**
 	 * Пагинированный список категорий для автопроработки.
 	 *
-	 * @param array{page?:int,page_size?:int,q?:string,filter?:string,sort?:string,section_id?:int,section_ids?:int[]|string} $params
+	 * @param array{page?:int,page_size?:int,q?:string,filter?:string,sort?:string,section_id?:int,section_ids?:int[]|string,active_only?:bool|int|string,active?:string} $params
 	 *        filter: all|todo|todo_ready|todo_all|done|scored — как у listElementsForAuto
-	 * @return array{items:array,total:int,page:int,page_size:int,pages:int,sort:string,section_id:int,section_ids:int[]}
+	 *        active_only: 1 = только ACTIVE=Y (по умолчанию); 0 = активные и неактивные
+	 * @return array{items:array,total:int,page:int,page_size:int,pages:int,sort:string,section_id:int,section_ids:int[],active:string}
 	 */
 	public static function listSectionsForAuto(array $params): array
 	{
@@ -2527,6 +2567,7 @@ class CatalogRepository
 		}
 		$sectionIds = self::sectionIdsFromParams($params);
 		$sectionId = $sectionIds[0] ?? 0;
+		$activeParam = self::activeParamFromRequest($params);
 
 		$uts = 'b_uts_iblock_' . (int) $iblockId . '_section';
 		$phraseCol = UserFields::PHRASE_FIELD;
@@ -2538,9 +2579,9 @@ class CatalogRepository
 
 		$where = [
 			'BS.IBLOCK_ID = ' . (int) $iblockId,
-			"BS.ACTIVE = 'Y'",
 			'(UTS.' . $phraseCol . ' IS NOT NULL AND UTS.' . $phraseCol . ' <> "")',
 		];
+		self::appendActiveWhere($where, 'BS', $params);
 
 		if ($filterMode === 'todo') {
 			$where[] = $autoEmpty;
@@ -2635,6 +2676,7 @@ class CatalogRepository
 				BS.ID,
 				BS.NAME,
 				BS.CODE,
+				BS.ACTIVE,
 				BS.IBLOCK_SECTION_ID,
 				PSN.NAME AS PARENT_NAME,
 				{$detailExpr} AS DESCRIPTION,
@@ -2699,6 +2741,7 @@ class CatalogRepository
 				'id' => (int) $row['ID'],
 				'name' => (string) $row['NAME'],
 				'code' => (string) $row['CODE'],
+				'active' => (string) ($row['ACTIVE'] ?? 'Y') === 'Y',
 				'parent_id' => (int) ($row['IBLOCK_SECTION_ID'] ?? 0),
 				'parent_name' => (string) ($row['PARENT_NAME'] ?? ''),
 				'titlo_phrase' => trim((string) ($row['TITLO_PHRASE'] ?? '')),
@@ -2741,6 +2784,7 @@ class CatalogRepository
 			'sort' => $sort,
 			'section_id' => $sectionId,
 			'section_ids' => $sectionIds,
+			'active' => $activeParam,
 		];
 	}
 
@@ -3012,7 +3056,7 @@ class CatalogRepository
 	/**
 	 * ID категорий по тем же фильтрам, что listSectionsForAuto (для «выбрать все найденные»).
 	 *
-	 * @param array{q?:string,filter?:string,section_id?:int,section_ids?:int[]|string,limit?:int} $params
+	 * @param array{q?:string,filter?:string,section_id?:int,section_ids?:int[]|string,limit?:int,active_only?:bool|int|string,active?:string} $params
 	 * @return array{ids:int[],total:int,truncated:bool,limit:int}
 	 */
 	public static function listSectionIdsForAuto(array $params): array
@@ -3035,9 +3079,9 @@ class CatalogRepository
 
 		$where = [
 			'BS.IBLOCK_ID = ' . (int) $iblockId,
-			"BS.ACTIVE = 'Y'",
 			'(UTS.' . $phraseCol . ' IS NOT NULL AND UTS.' . $phraseCol . ' <> "")',
 		];
+		self::appendActiveWhere($where, 'BS', $params);
 
 		if ($filterMode === 'todo') {
 			$where[] = $autoEmpty;

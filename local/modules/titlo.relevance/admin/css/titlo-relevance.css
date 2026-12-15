@@ -1872,7 +1872,10 @@ tr.titlo-auto-dup--child .titlo-auto-name__text { color: #4b5563; }
 .titlo-auto-dup__indent { display: inline-block; width: 16px; color: #d1d5db; }
 .titlo-tag { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 3px; font-size: 10px; font-weight: 600; line-height: 16px; background: #f3f4f6; color: #6b7280; vertical-align: 1px; white-space: nowrap; }
 .titlo-tag--parent { background: #ffedd5; color: #c2410c; }
+.titlo-tag--inactive { background: #e2e8f0; color: #64748b; }
 .titlo-tag--noindex { background: #fee2e2; color: #b91c1c; }
+.titlo-auto-active-only { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 12px; color: #334155; cursor: pointer; user-select: none; white-space: nowrap; }
+.titlo-auto-active-only input { margin: 0; }
 tr.titlo-auto-skipped > td { color: #9ca3af; }
 .titlo-row-actions { white-space: nowrap; }
 .titlo-row-actions__links { font-size: 12px; }

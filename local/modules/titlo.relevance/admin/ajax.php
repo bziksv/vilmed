@@ -479,6 +479,7 @@ try {
 				'filter' => (string) ($_POST['filter'] ?? 'todo'),
 				'sort' => (string) ($_POST['sort'] ?? 'id_desc'),
 				'section_ids' => $_POST['section_ids'] ?? ($_POST['section_id'] ?? 0),
+				'active_only' => $_POST['active_only'] ?? '1',
 			]);
 			titlo_json(array_merge(['ok' => true], $list));
 
@@ -492,6 +493,7 @@ try {
 				'filter' => (string) ($_POST['filter'] ?? 'todo'),
 				'sort' => (string) ($_POST['sort'] ?? 'id_desc'),
 				'section_ids' => $_POST['section_ids'] ?? ($_POST['section_id'] ?? 0),
+				'active_only' => $_POST['active_only'] ?? '1',
 			]);
 			if ((int) $list['total'] === 0 && $list['section_ids'] !== []) {
 				$list['branch_stats'] = CatalogRepository::sectionAutoBranchStats($list['section_ids']);
@@ -546,6 +548,7 @@ try {
 				'filter' => (string) ($_POST['filter'] ?? 'todo'),
 				'section_ids' => $_POST['section_ids'] ?? ($_POST['section_id'] ?? 0),
 				'limit' => (int) ($_POST['limit'] ?? 2000),
+				'active_only' => $_POST['active_only'] ?? '1',
 			];
 			$idList = $entityType === 'S'
 				? CatalogRepository::listSectionIdsForAuto($idParams)

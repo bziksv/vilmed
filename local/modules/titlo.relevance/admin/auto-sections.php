@@ -33,6 +33,7 @@ $hasKey = Config::apiKey() !== '';
 $filter = (string) ($_GET['filter'] ?? 'todo');
 $q = (string) ($_GET['q'] ?? '');
 $page = max(1, (int) ($_GET['page'] ?? 1));
+$activeOnly = !isset($_GET['active_only']) || (string) $_GET['active_only'] !== '0';
 $sectionIds = \Titlo\Relevance\CatalogRepository::normalizeSectionIds(
 	$_GET['section_ids'] ?? ($_GET['section_id'] ?? [])
 );
@@ -126,7 +127,7 @@ if (!in_array($analysisTop, Config::analysisTopOptions(), true)) {
 				<summary>Для специалиста</summary>
 			<ul>
 				<li>
-					В списке — активные категории с короткой фразой
+					В списке — категории с короткой фразой
 					(шаг «Проверка названий категорий»). Без фразы в автомат не берём.
 				</li>
 				<li>
@@ -219,6 +220,10 @@ if (!in_array($analysisTop, Config::analysisTopOptions(), true)) {
 								<option value="score_asc" <?= $sort === 'score_asc' ? 'selected' : '' ?>>Балл ↑ (низкий сверху)</option>
 								<option value="id_desc" <?= $sort === 'id_desc' ? 'selected' : '' ?>>ID ↓</option>
 							</select>
+						</label>
+						<label class="titlo-auto-active-only" title="Снять — показывать и неактивные категории">
+							<input type="checkbox" id="titlo-auto-active-only" value="1" <?= $activeOnly ? 'checked' : '' ?>>
+							Искать только активные
 						</label>
 						<input type="search" id="titlo-auto-q" class="adm-input" placeholder="ID / название категории"
 							value="<?= htmlspecialcharsbx($q) ?>" style="width:200px" autocomplete="off" spellcheck="false"
@@ -666,11 +671,13 @@ if (!in_array($analysisTop, Config::analysisTopOptions(), true)) {
 	}
 
 	function listFilterParams() {
+		var activeCb = document.getElementById('titlo-auto-active-only');
 		return {
 			q: document.getElementById('titlo-auto-q').value,
 			filter: document.getElementById('titlo-auto-filter').value,
 			sort: document.getElementById('titlo-auto-sort').value,
-			section_ids: currentSectionIds().join(',')
+			section_ids: currentSectionIds().join(','),
+			active_only: (activeCb && activeCb.checked) ? '1' : '0'
 		};
 	}
 
@@ -1282,6 +1289,7 @@ if (!in_array($analysisTop, Config::analysisTopOptions(), true)) {
 		if (d && d.role === 'child') out += '<span class="titlo-auto-dup__indent">↳</span>';
 		out += '<span class="titlo-auto-name__text">' + escapeHtml(it.name) + '</span>';
 		if (d && d.role === 'parent') out += ' <span class="titlo-tag titlo-tag--parent">родитель</span>';
+		if (it.active === false) out += ' <span class="titlo-tag titlo-tag--inactive">неактивна</span>';
 		if (it.noindex) out += ' <span class="titlo-tag titlo-tag--noindex">noindex</span>';
 		if (it.auto_skip) out += ' <span class="titlo-tag">исключена</span>';
 		out += '</div>';
@@ -1388,7 +1396,8 @@ if (!in_array($analysisTop, Config::analysisTopOptions(), true)) {
 			entity_type: 'S',
 			q: fp.q,
 			filter: 'skipped_open',
-			section_ids: fp.section_ids
+			section_ids: fp.section_ids,
+			active_only: fp.active_only
 		}).then(function (res) {
 			var ids = (res && res.ok && res.ids) ? res.ids : [];
 			if (!ids.length) {
@@ -1427,7 +1436,8 @@ if (!in_array($analysisTop, Config::analysisTopOptions(), true)) {
 			q: fp.q,
 			filter: fp.filter,
 			sort: fp.sort,
-			section_ids: fp.section_ids
+			section_ids: fp.section_ids,
+			active_only: fp.active_only
 		}).then(function (res) {
 			var body = document.getElementById('titlo-auto-body');
 			if (!res.ok) {
@@ -1784,7 +1794,8 @@ if (!in_array($analysisTop, Config::analysisTopOptions(), true)) {
 			entity_type: entityType,
 			q: fp.q,
 			filter: fp.filter,
-			section_ids: fp.section_ids
+			section_ids: fp.section_ids,
+			active_only: fp.active_only
 		}).then(function (res) {
 			btn.disabled = false;
 			if (!res.ok) {
@@ -1835,6 +1846,11 @@ if (!in_array($analysisTop, Config::analysisTopOptions(), true)) {
 		loadList();
 	};
 	document.getElementById('titlo-auto-sort').onchange = function () {
+		page = 1;
+		clearSelection();
+		loadList();
+	};
+	document.getElementById('titlo-auto-active-only').onchange = function () {
 		page = 1;
 		clearSelection();
 		loadList();
