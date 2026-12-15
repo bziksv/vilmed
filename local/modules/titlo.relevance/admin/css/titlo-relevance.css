@@ -870,7 +870,28 @@
 	margin-top: 4px;
 }
 
-.titlo-auto-products .titlo-auto-full-opts.is-muted {
+/* Опции полной проработки — одна flex-строка с селектами, галки не «липнут» к чужому select */
+.titlo-auto-products .titlo-auto-full-opts,
+.titlo-auto-sections .titlo-auto-full-opts {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 14px;
+	vertical-align: middle;
+	max-width: 100%;
+}
+.titlo-auto-products .titlo-auto-full-opts > label,
+.titlo-auto-sections .titlo-auto-full-opts > label {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 6px;
+	margin: 0;
+	min-height: 30px;
+	vertical-align: middle;
+}
+.titlo-auto-products .titlo-auto-full-opts.is-muted,
+.titlo-auto-sections .titlo-auto-full-opts.is-muted {
 	opacity: 0.45;
 	pointer-events: none;
 }
@@ -1874,33 +1895,47 @@ tr.titlo-auto-dup--child .titlo-auto-name__text { color: #4b5563; }
 .titlo-tag--parent { background: #ffedd5; color: #c2410c; }
 .titlo-tag--inactive { background: #e2e8f0; color: #64748b; }
 .titlo-tag--noindex { background: #fee2e2; color: #b91c1c; }
-/* Inline-галочки в фильтрах/параметрах — одна линия с select (30px), не «уезжают» вверх */
+/* Inline-галочки: checkbox + подпись — одна компактная «чип»-группа, не путается с соседним select */
 .titlo-inline-check,
 .titlo-auto-active-only {
 	display: inline-flex;
 	align-items: center;
 	align-self: center;
-	gap: 6px;
+	gap: 5px;
 	margin: 0;
 	min-height: 30px;
+	padding: 0 8px;
 	box-sizing: border-box;
 	font-size: 13px;
 	line-height: 1.2;
-	color: #334155;
+	color: #1e293b;
 	cursor: pointer;
 	user-select: none;
 	white-space: nowrap;
 	vertical-align: middle;
+	background: #fff;
+	border: 1px solid #cbd5e1;
+	border-radius: 4px;
 }
 .titlo-inline-check input[type="checkbox"],
 .titlo-auto-active-only input[type="checkbox"] {
 	margin: 0;
 	flex: 0 0 auto;
-	position: relative;
-	top: 0;
+	position: static;
+	top: auto;
+}
+.titlo-inline-check .titlo-help,
+.titlo-auto-active-only .titlo-help {
+	margin-left: 0;
+}
+.titlo-list-scope__row .titlo-inline-check,
+.titlo-list-scope__row .titlo-auto-active-only {
+	/* в отборе — как соседние поля, без «карточки», но та же высота */
+	background: transparent;
+	border-color: transparent;
+	padding: 0;
 }
 .titlo-names .bulk-bar .titlo-inline-check,
-.titlo-names .bulk-bar .titlo-auto-active-only,
 .titlo-dups .filters .titlo-inline-check {
 	font-size: 13px;
 }
