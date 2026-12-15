@@ -223,7 +223,7 @@ if (!in_array($analysisTop, Config::analysisTopOptions(), true)) {
 						</label>
 						<label class="titlo-inline-check titlo-auto-active-only" title="Снять — показывать и неактивные категории">
 							<input type="checkbox" id="titlo-auto-active-only" value="1" <?= $activeOnly ? 'checked' : '' ?>>
-							Искать только активные
+							<span>Искать только активные</span>
 						</label>
 						<input type="search" id="titlo-auto-q" class="adm-input" placeholder="ID / название категории"
 							value="<?= htmlspecialcharsbx($q) ?>" style="width:200px" autocomplete="off" spellcheck="false"

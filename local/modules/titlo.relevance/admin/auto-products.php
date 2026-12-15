@@ -240,7 +240,7 @@ if (!in_array($analysisTop, Config::analysisTopOptions(), true)) {
 						</label>
 						<label class="titlo-inline-check titlo-auto-active-only" title="Снять — показывать и неактивные товары">
 							<input type="checkbox" id="titlo-auto-active-only" value="1" <?= $activeOnly ? 'checked' : '' ?>>
-							Искать только активные
+							<span>Искать только активные</span>
 						</label>
 					</div>
 				</div>
@@ -313,7 +313,7 @@ if (!in_array($analysisTop, Config::analysisTopOptions(), true)) {
 		</label>
 		<label class="titlo-inline-check" title="Короткий PREVIEW_TEXT под карточкой/в списках">
 			<input type="checkbox" id="titlo-auto-gen-preview" value="1" <?= $genPreview ? 'checked' : '' ?>>
-			ещё анонс
+			<span>ещё анонс</span>
 			<span class="titlo-help" tabindex="0" aria-label="Анонс">?
 				<span class="titlo-help__tip">Короткий PREVIEW_TEXT под карточкой/в списках. Отдельный промпт из «Промпты» → «Анонс».</span>
 			</span>
