@@ -255,6 +255,7 @@ class BatchQueue
 			'ANALYSIS_REGION' => "ALTER TABLE titlo_relevance_queue ADD COLUMN ANALYSIS_REGION varchar(32) NOT NULL DEFAULT '' AFTER ANALYSIS_ENGINE",
 			'ANALYSIS_TOP' => 'ALTER TABLE titlo_relevance_queue ADD COLUMN ANALYSIS_TOP int(11) NOT NULL DEFAULT 0 AFTER ANALYSIS_REGION',
 			'POLLED_AT' => 'ALTER TABLE titlo_relevance_queue ADD COLUMN POLLED_AT datetime DEFAULT NULL AFTER LEASE_UNTIL',
+			'GEN_STARTED_AT' => 'ALTER TABLE titlo_relevance_queue ADD COLUMN GEN_STARTED_AT datetime DEFAULT NULL AFTER GEN_ATTEMPTS',
 		];
 		foreach ($alters as $col => $sql) {
 			if (!isset($cols[$col])) {
@@ -1192,6 +1193,7 @@ class BatchQueue
 			'GEN_RECORD_ID' => 'GEN_RECORD_ID',
 			'GEN_PREVIEW_RECORD_ID' => 'GEN_PREVIEW_RECORD_ID',
 			'GEN_ATTEMPTS' => 'GEN_ATTEMPTS',
+			'GEN_STARTED_AT' => 'GEN_STARTED_AT',
 			'DETAIL_TEXT' => 'DETAIL_TEXT',
 			'PREVIEW_TEXT' => 'PREVIEW_TEXT',
 			'WORK_HISTORY_ID' => 'WORK_HISTORY_ID',
@@ -1317,9 +1319,10 @@ class BatchQueue
 			])) {
 				continue;
 			}
-			// Свежий CREATED_AT: иначе waitInCabinetQueue сразу снова упрётся в старый потолок 48ч/7д
+			// Свежий CREATED_AT/GEN_STARTED_AT: иначе ожидание сразу снова упрётся в старый потолок
 			if ($stillInCabinet) {
-				$DB->Query("UPDATE titlo_relevance_queue SET CREATED_AT = '" . $DB->ForSql(self::now()) . "' WHERE ID = " . $qid);
+				$now = $DB->ForSql(self::now());
+				$DB->Query("UPDATE titlo_relevance_queue SET CREATED_AT = '{$now}', GEN_STARTED_AT = '{$now}', GEN_ATTEMPTS = 0 WHERE ID = " . $qid);
 			}
 			$resumed[] = $qid;
 		}

@@ -14,6 +14,10 @@ class Agent
 	 * 7 суток: при большой пачке категорий/товаров кабинет может держать queued дольше 48 ч.
 	 */
 	public const WAIT_QUEUED_MAX_SEC = 604800;
+	/** Генерация в pending дольше этого — кабинет её потерял, отправляем заново. */
+	public const GEN_PENDING_MAX_SEC = 21600;
+	/** Сколько раз перезапускать зависшую генерацию, прежде чем пометить ошибку. */
+	public const GEN_RESUBMIT_MAX = 2;
 	/** Статусы кабинета «ещё не начали обрабатывать». */
 	protected const REMOTE_WAITING_STATUSES = ['queued', 'pending', 'waiting', 'new'];
 
@@ -509,6 +513,7 @@ class Agent
 		}
 		$fields = [
 			'STEP' => $preview ? BatchQueue::STEP_WAIT_GENERATE_PREVIEW : BatchQueue::STEP_WAIT_GENERATE,
+			'GEN_STARTED_AT' => BatchQueue::now(),
 			'ERROR' => null,
 		];
 		if ($preview) {
@@ -549,6 +554,9 @@ class Agent
 			throw new \RuntimeException($err);
 		}
 		if ($st !== 'completed' && $st !== 'done') {
+			if (self::isRemoteWaitingStatus($st) && self::resubmitStuckGenerate($row, $preview, $st)) {
+				return;
+			}
 			if (self::waitInCabinetQueue($row, $st, $preview ? 'генерация анонса' : 'генерация описания')) {
 				return;
 			}
@@ -609,6 +617,42 @@ class Agent
 			BatchQueue::note($id, null);
 		}
 		return $res;
+	}
+
+	/**
+	 * Генерация, которую кабинет так и не взял в работу (pending дольше GEN_PENDING_MAX_SEC),
+	 * отправляется заново — иначе она держит слот CONCURRENCY до WAIT_QUEUED_MAX_SEC.
+	 * true — строка обработана (перезапущена или помечена failed).
+	 */
+	protected static function resubmitStuckGenerate(array $row, bool $preview, string $st): bool
+	{
+		$id = (int) $row['ID'];
+		$startedAt = trim((string) ($row['GEN_STARTED_AT'] ?? ''));
+		if ($startedAt === '') {
+			BatchQueue::mark($id, BatchQueue::STATUS_RUNNING, ['GEN_STARTED_AT' => BatchQueue::now()]);
+			return false;
+		}
+		if (BatchQueue::ageSeconds($startedAt) <= self::GEN_PENDING_MAX_SEC) {
+			return false;
+		}
+		$attempt = (int) ($row['GEN_ATTEMPTS'] ?? 0);
+		$hours = (int) round(self::GEN_PENDING_MAX_SEC / 3600);
+		if ($attempt >= self::GEN_RESUBMIT_MAX) {
+			throw new \RuntimeException(
+				($preview ? 'генерация анонса' : 'генерация описания')
+				. ': кабинет не взял задание за ' . $hours . ' ч, попыток ' . ($attempt + 1) . ' (status=' . $st . ')'
+			);
+		}
+		$fields = [
+			'STEP' => $preview ? BatchQueue::STEP_GENERATE_PREVIEW : BatchQueue::STEP_GENERATE,
+			'GEN_ATTEMPTS' => $attempt + 1,
+			'GEN_STARTED_AT' => null,
+			'ERROR' => 'кабинет не взял генерацию за ' . $hours . ' ч — отправляю заново',
+		];
+		$fields[$preview ? 'GEN_PREVIEW_RECORD_ID' : 'GEN_RECORD_ID'] = null;
+		BatchQueue::mark($id, BatchQueue::STATUS_RUNNING, $fields);
+
+		return true;
 	}
 
 	public static function isRemoteWaitingStatus(string $st): bool
