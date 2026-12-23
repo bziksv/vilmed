@@ -2162,7 +2162,9 @@ class CatalogRepository
 			. '"</div>", "")'
 			. ')';
 
-		return '(' . $expr . ' IS NULL OR TRIM(' . $expr . ') = "" OR CHAR_LENGTH(' . $plain . ') = 0)';
+		// Длинный текст из одних пустых тегов не встречается; без отсечки по длине REPLACE идёт по всем описаниям инфоблока (секунды).
+		return '(' . $expr . ' IS NULL OR TRIM(' . $expr . ') = ""'
+			. ' OR (CHAR_LENGTH(' . $expr . ') <= 1000 AND CHAR_LENGTH(' . $plain . ') = 0))';
 	}
 
 	private static function sqlHtmlFieldFilled(string $expr): string
