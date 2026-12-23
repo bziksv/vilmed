@@ -2632,11 +2632,12 @@ class CatalogRepository
 			)
 		";
 
+		$countDupSql = $filterMode === 'phrase_dup' ? $dupSql : '';
 		$total = (int) ($DB->Query("
 			SELECT COUNT(*) AS CNT
 			FROM b_iblock_section BS
 			LEFT JOIN {$uts} UTS ON UTS.VALUE_ID = BS.ID
-			{$dupSql}
+			{$countDupSql}
 			WHERE {$whereSql}
 		")->Fetch()['CNT'] ?? 0);
 
