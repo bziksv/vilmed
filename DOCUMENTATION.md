@@ -549,6 +549,7 @@ rsync -avz user@217.28.220.186:/var/www/.../upload/ ~/Documents/projects/vilmed/
 | fail2ban SSH (с 2026-11-11) | `/etc/fail2ban/jail.d/zz-vm-sshd.local` ← `tools/server/fail2ban/`: `sshd` aggressive, 3 попытки за час → бан 24 ч; `recidive` 3 бана за сутки → неделя, все порты. `ignoreip`: s2, s3, офис |
 | `/.git`, `/.svn`, `/.hg` → `404` для всех сайтов s2 (с 2026-12-23) | `/etc/nginx/fastpanel2-includes/00-block-dotgit.conf` ← `tools/server/nginx/00-block-dotgit.conf`. До этого файл на s2 не стоял: `/.git/HEAD` и `/.git/config` отдавались с кодом 200 |
 | Вложенные `.git`/`.svn`/`.hg` и `.env*` → `404` для всех сайтов s2 (с 2026-12-23) | `/etc/nginx/fastpanel2-includes/01-block-hidden.conf` ← `tools/server/nginx/01-block-hidden.conf`. Повод: `crm.prime-ltd.su/.env` отдавался с кодом 200 (там `DATAGON_CLOCK_SYNC_SECRET`, `CI_ENVIRONMENT = development`); вложенные `gipergidroz.su/_repo/.git` и `vilmed.ru/bitrix/modules/yandex.market/.git` закрывал только Apache |
+| CRM `crm_prime_lt.rise_notifications`: индекс `vm_created_ts ((TIMESTAMP(created_at)))` (с 2026-12-23) | Подсчёт непрочитанных (`timestamp(created_at) > ...`) перебирал все ~146 тыс. строк, CRM опрашивает его несколько раз в секунду. После индекса — `range` ~30 строк, 0,25 → 0,04 с. Откат: `ALTER TABLE rise_notifications DROP INDEX vm_created_ts` |
 
 Повод: 2026-10-14 nginx workers упёрлись в soft FD=1024 (`Too many open files`), сайты недоступны. Backup на сервере: `/root/nginx-hardening-backup-*`.
 
