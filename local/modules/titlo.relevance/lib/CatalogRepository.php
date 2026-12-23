@@ -2298,22 +2298,13 @@ class CatalogRepository
 		$whereSql = implode(' AND ', $where);
 		$offset = ($page - 1) * $pageSize;
 
+		// Коррелированный MAX(ID) по ix_entity: derived-таблица с GROUP BY не индексируется и перебиралась на каждую строку (~20 с).
 		$whJoin = "
-			LEFT JOIN (
-				SELECT wh.ENTITY_ID,
-					wh.ID AS WH_ID,
-					wh.BEFORE_POINTS, wh.AFTER_POINTS,
-					wh.BEFORE_POINTS_IDEAL, wh.AFTER_POINTS_IDEAL,
-					wh.BEFORE_HISTORY_ID, wh.AFTER_HISTORY_ID,
-					wh.BEFORE_AT, wh.AFTER_AT
-				FROM titlo_work_history wh
-				INNER JOIN (
-					SELECT ENTITY_ID, MAX(ID) AS mid
-					FROM titlo_work_history
-					WHERE ENTITY_TYPE = 'E'
-					GROUP BY ENTITY_ID
-				) last ON last.mid = wh.ID
-			) WH ON WH.ENTITY_ID = BE.ID
+			LEFT JOIN titlo_work_history WH ON WH.ID = (
+				SELECT MAX(whm.ID)
+				FROM titlo_work_history whm
+				WHERE whm.ENTITY_TYPE = 'E' AND whm.ENTITY_ID = BE.ID
+			)
 		";
 
 		$total = (int) ($DB->Query("
@@ -2344,7 +2335,7 @@ class CatalogRepository
 				UTS.{$phraseCol} AS TITLO_PHRASE,
 				UTS.{$autoAtCol} AS TITLO_AUTO_AT,
 				UTS.{$autoSkipCol} AS TITLO_AUTO_SKIP,
-				WH.WH_ID,
+				WH.ID AS WH_ID,
 				WH.BEFORE_POINTS, WH.AFTER_POINTS,
 				WH.BEFORE_POINTS_IDEAL, WH.AFTER_POINTS_IDEAL,
 				WH.BEFORE_HISTORY_ID, WH.AFTER_HISTORY_ID,
@@ -2634,21 +2625,11 @@ class CatalogRepository
 		$offset = ($page - 1) * $pageSize;
 
 		$whJoin = "
-			LEFT JOIN (
-				SELECT wh.ENTITY_ID,
-					wh.ID AS WH_ID,
-					wh.BEFORE_POINTS, wh.AFTER_POINTS,
-					wh.BEFORE_POINTS_IDEAL, wh.AFTER_POINTS_IDEAL,
-					wh.BEFORE_HISTORY_ID, wh.AFTER_HISTORY_ID,
-					wh.BEFORE_AT, wh.AFTER_AT
-				FROM titlo_work_history wh
-				INNER JOIN (
-					SELECT ENTITY_ID, MAX(ID) AS mid
-					FROM titlo_work_history
-					WHERE ENTITY_TYPE = 'S'
-					GROUP BY ENTITY_ID
-				) last ON last.mid = wh.ID
-			) WH ON WH.ENTITY_ID = BS.ID
+			LEFT JOIN titlo_work_history WH ON WH.ID = (
+				SELECT MAX(whm.ID)
+				FROM titlo_work_history whm
+				WHERE whm.ENTITY_TYPE = 'S' AND whm.ENTITY_ID = BS.ID
+			)
 		";
 
 		$total = (int) ($DB->Query("
@@ -2685,7 +2666,7 @@ class CatalogRepository
 				UTS.{$autoAtCol} AS TITLO_AUTO_AT,
 				UTS." . UserFields::AUTO_SKIP_FIELD . " AS TITLO_AUTO_SKIP,
 				PD.CNT AS PHRASE_DUP_CNT,
-				WH.WH_ID,
+				WH.ID AS WH_ID,
 				WH.BEFORE_POINTS, WH.AFTER_POINTS,
 				WH.BEFORE_POINTS_IDEAL, WH.AFTER_POINTS_IDEAL,
 				WH.BEFORE_HISTORY_ID, WH.AFTER_HISTORY_ID,
